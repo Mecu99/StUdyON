@@ -21,7 +21,6 @@
       <button class="filterbtn" id="libFilterBtn" aria-label="Filtre"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtre</span><span class="badge hidden" id="fCount"></span></button>
     </div>
     <div class="active-filters" id="activeFilters"></div>
-    <datalist id="genreList"></datalist>
   </div>
   <div id="continueBox"></div>
   <div id="shelfView"></div>
@@ -71,7 +70,7 @@
       <label class="fld">Titlu<input id="cTitle" autocomplete="off"></label>
       <label class="fld">Autor<input id="cAuthor" autocomplete="off"></label>
     </div>
-    <label class="fld">Categorie<input id="cGenre" list="genreList" placeholder="ex: Roman, Poezie, Istorie…" autocomplete="off"></label>
+    <div class="fld">Categorie<div id="cGenreBox"></div></div>
     <div class="fld">Copertă<div id="cCoverBox"></div></div>
     <div class="fld">Culoare copertă<div id="cColors" class="swatches"></div></div>
 
@@ -113,6 +112,17 @@
     <label class="chk"><input type="checkbox" id="cEpub"> Salvează și ca fișier EPUB</label>
     <button id="cSave" class="primary">Creează cartea</button>
   </div>
+</section>
+
+<!-- ================= EDITEAZĂ CARTEA ================= -->
+<section id="bookEdit" class="screen">
+  <header class="topbar">
+    <button class="ibtn" id="beBack" aria-label="Înapoi">←</button>
+    <h1>Editează cartea</h1>
+    <button class="savebtn" id="beSaveTop">Salvează</button>
+  </header>
+  <div class="form" id="beBody"></div>
+  <div class="savebar"><button class="primary" id="beSave">Salvează</button></div>
 </section>
 
 <!-- ================= SETĂRI ================= -->

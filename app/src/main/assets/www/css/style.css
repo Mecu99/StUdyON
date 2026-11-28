@@ -444,6 +444,21 @@ textarea { resize: vertical; min-height: 140px; font-size: 14px; }
 .coverpick .chips { margin: 0; flex-direction: column; align-items: stretch; flex: 1; }
 .coverpick .chips button { font-size: 13px; padding: 8px 10px; border-width: 1px; text-align: left; color: var(--ui-fg); }
 .coverpick .chips button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+/* ===== Editează cartea (ecran complet, stabil cu tastatura) ===== */
+#bookEdit.active { display: flex; flex-direction: column; overflow: hidden; }
+#bookEdit .form { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 28px; width: 100%; }
+.savebtn { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 15px; padding: 8px 10px; flex: none; }
+.savebar { flex: none; padding: 10px 16px; background: var(--ui-bg); border-top: 1px solid var(--ui-line); }
+.savebar .primary { width: 100%; max-width: 640px; display: block; margin: 0 auto; }
+.fld.dim .swatches { opacity: .45; }
+.fld.dim small { display: block; margin-top: 4px; }
+.beinfo { font-size: 12px; color: var(--ui-muted); margin: 0; }
+.gpick .chips { margin: 0; }
+.gpick .chips button { font-size: 13px; padding: 7px 12px; border-radius: 16px; border-width: 1px; color: var(--ui-fg); }
+.gpick .chips button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.gpick .chips button.add { border-style: dashed; }
+.gpick .newg { display: flex; gap: 8px; margin-top: 10px; }
+.gpick .newg input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--ui-input); color: var(--ui-fg); font-size: 15px; }
 .rcode span { white-space: nowrap; display: inline-block; }
 .rcode i { font-style: normal; opacity: .4; margin: 0 1px; }
 .row2 button:disabled { opacity: .4; }

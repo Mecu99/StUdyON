@@ -64,11 +64,7 @@ function guessGenre(subject) {
   for (const [re, g] of rules) if (re.test(s)) return g;
   return '';
 }
-function fillGenreList(all) {
-  const used = new Set(GENRES);
-  (all || []).forEach(b => { if (b.genre) used.add(b.genre); });
-  $('#genreList').innerHTML = [...used].map(g => `<option value="${esc(g)}">`).join('');
-}   // {id, name}
+   // {id, name}
 
 // ================= Utilitare UI =================
 function toast(msg, ms = 2200) {
@@ -117,7 +113,6 @@ async function renderLibrary() {
   let books = all.filter(F[S.libFilter] || F.all);
   if (S.libGenre) books = books.filter(b => (b.genre || NO_GENRE) === S.libGenre);
   if (qy) books = books.filter(b => libFold([b.title, b.author, b.genre, b.from, b.fmt, b.src && b.src.name, b.writer ? 'manuscris' : ''].join(' ')).includes(qy));
-  fillGenreList(all);
   const hasGenres = all.some(b => b.genre);
   $('#libView').innerHTML = S.libView === 'shelf' ? '<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>' : '<svg class="ico" viewBox="0 0 24 24"><path d="M5 4v16M9 6v14M13 4v16M17.5 6.5l3 13"/><path d="M3 20h18"/></svg>';
   // filtrele active: insignă pe buton + etichete care se pot șterge cu o atingere
@@ -157,7 +152,7 @@ function bookActions(id) {
     if (!b) return;
     actionSheet(b.title, [
       { label: '📖 Citește', fn: () => openBook(id) },
-      { label: '✏️ Editează titlu, autor, culoare', fn: () => editBook(b) },
+      { label: '✏️ Editează (titlu, autor, categorie, copertă)', fn: () => editBook(b) },
       ...(b.fmt === 'Scanare' ? [{ label: '📷 Adaugă pagini scanate', fn: () => addScanPages(b) }] : []),
       { label: '📤 Trimite unui prieten (criptat)', fn: () => sendBookToFriend(id) },
       { label: '✍️ Editează textul (mod scriitor)', fn: () => openWriter(id) },
@@ -172,32 +167,116 @@ function bookActions(id) {
     ]);
   });
 }
-function editBook(b) {
-  let color = b.color;
-  const box = modal(`<h3>Editează cartea</h3>
-    <label class="fld">Titlu<input id="eTitle" value="${esc(b.title)}"></label>
-    <label class="fld">Autor<input id="eAuthor" value="${esc(b.author || '')}"></label>
-    <label class="fld">Categorie<input id="eGenre" list="genreList" value="${esc(b.genre || '')}" placeholder="ex: Roman" autocomplete="off"></label>
-    <div class="fld">Copertă<div id="eCoverBox"></div></div>
-    <div class="fld">Culoare copertă<div class="swatches" id="eColors"></div></div>
-    <div class="row2"><button class="no">Renunță</button><button class="ok">Salvează</button></div>`);
-  const cst = { mode: !b.cover ? 'gen' : (b.cover === b.coverSrc ? 'file' : 'img'), file: b.coverSrc || '', img: b.cover && b.cover !== b.coverSrc ? b.cover : '' };
-  if (b.cover && !b.coverSrc) { cst.mode = 'file'; cst.file = b.cover; }      // cărți vechi: coperta din fișier nu era păstrată separat
-  const drawC = coverPicker(box.querySelector('#eCoverBox'), cst, () => ({ title: box.querySelector('#eTitle').value.trim() || b.title, author: box.querySelector('#eAuthor').value.trim(), color }));
-  ['#eTitle', '#eAuthor'].forEach(s => box.querySelector(s).addEventListener('input', drawC));
-  swatches(box.querySelector('#eColors'), () => color, c => { color = c; drawC(); });
-  box.querySelector('.no').onclick = closeModal;
-  box.querySelector('.ok').onclick = async () => {
-    b.title = box.querySelector('#eTitle').value.trim() || b.title;
-    b.author = box.querySelector('#eAuthor').value.trim();
-    b.genre = box.querySelector('#eGenre').value.trim();
-    b.color = color;
-    const nc = coverOf(cst);
-    if (nc !== (b.cover || '')) { b.cover = nc; delete b.spineColor; }     // culoarea cotorului se recalculează
-    if (cst.file && !b.coverSrc) b.coverSrc = cst.file;
-    await DB.put('books', b); closeModal(); renderLibrary();
+// ================= Selector de categorie (fără liste-pop-up de sistem) =================
+// st = { genre, touched } ; afișează categoriile folosite (după frecvență), apoi cele standard, + „Categorie nouă”
+function genrePicker(el, st, all) {
+  const counts = new Map();
+  (all || []).forEach(b => { if (b.genre) counts.set(b.genre, (counts.get(b.genre) || 0) + 1); });
+  const draw = adding => {
+    const used = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b, 'ro'));
+    const list = used.concat(GENRES.filter(g => !counts.has(g)));
+    if (st.genre && !list.includes(st.genre)) list.unshift(st.genre);
+    el.innerHTML = `<div class="gpick"><div class="chips">
+      <button type="button" data-g="" class="${!st.genre ? 'on' : ''}">Fără categorie</button>
+      ${list.map(g => `<button type="button" data-g="${esc(g)}" class="${st.genre === g ? 'on' : ''}">${esc(g)}</button>`).join('')}
+      <button type="button" class="add" data-new="1">＋ Categorie nouă</button></div>
+      ${adding ? '<div class="newg"><input id="gNew" maxlength="60" placeholder="Numele categoriei" autocomplete="off" enterkeyhint="done"><button type="button" class="smallbtn" id="gAdd">Adaugă</button></div>' : ''}</div>`;
+    if (adding) {
+      const inp = el.querySelector('#gNew');
+      setTimeout(() => { inp.focus(); inp.scrollIntoView({ block: 'center' }); }, 60);
+      const add = () => { const v = inp.value.trim().replace(/\s+/g, ' '); if (v) { st.genre = v; st.touched = true; } draw(false); };
+      el.querySelector('#gAdd').onclick = add;
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    }
   };
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b || b.id === 'gAdd') return;
+    if (b.dataset.new) { draw(true); return; }
+    if (b.dataset.g !== undefined) { st.genre = b.dataset.g; st.touched = true; draw(false); }
+  };
+  draw(false);
+  return () => draw(false);
 }
+
+// ================= Editează cartea (ecran complet) =================
+// Lucrăm pe o copie; nimic nu se scrie până la „Salvează”. Ieșirea cu modificări nesalvate cere confirmare.
+let BE = null;
+async function editBook(b) {
+  if (!b) return;
+  const all = await DB.all('books');
+  const cst = { mode: !b.cover ? 'gen' : (b.cover === b.coverSrc ? 'file' : 'img'), file: b.coverSrc || '', img: b.cover && b.cover !== b.coverSrc ? b.cover : '' };
+  if (b.cover && !b.coverSrc) { cst.mode = 'file'; cst.file = b.cover; }   // cărți vechi
+  const gst = { genre: b.genre || '' };
+  BE = { b, from: screen, cst, gst, color: Book.safeColor(b.color, COLORS[0]), lang: b.lang || '' };
+  const fmtD = t => t ? new Date(t).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  $('#beBody').innerHTML = `
+    <label class="fld">Titlu<input id="beTitle" maxlength="300" autocomplete="off" enterkeyhint="next"></label>
+    <label class="fld">Autor<input id="beAuthor" maxlength="200" autocomplete="off" enterkeyhint="done"></label>
+    <div class="fld">Categorie<div id="beGenre"></div></div>
+    <div class="fld">Copertă<div id="beCover"></div></div>
+    <div class="fld" id="beColorFld">Culoare copertă<div class="swatches" id="beColors"></div><small class="muted hidden" id="beColorNote">Culoarea se vede pe coperta generată și pe cotor.</small></div>
+    <div class="fld">Limba cărții (pentru citirea cu voce)
+      <div class="seg" id="beLang"><button type="button" data-l="">Automat</button><button type="button" data-l="ro">Română</button><button type="button" data-l="en">Engleză</button></div></div>
+    <p class="beinfo">${[b.fmt || '', pl(Number(b.nch) || 1, '1 capitol', 'capitole'), '~' + pl(Number(b.words) || 0, '1 cuvânt', 'cuvinte'), 'adăugată ' + fmtD(b.added)].filter(Boolean).join(' · ')}</p>`;
+  $('#beTitle').value = b.title || '';
+  $('#beAuthor').value = b.author || '';
+  const meta = () => ({ title: $('#beTitle').value.trim() || b.title, author: $('#beAuthor').value.trim(), color: BE.color });
+  const syncColor = () => {
+    const gen = BE.cst.mode === 'gen';
+    $('#beColorFld').classList.toggle('dim', !gen);
+    $('#beColorNote').classList.toggle('hidden', gen);
+  };
+  const drawCover = coverPicker($('#beCover'), cst, meta, syncColor);
+  genrePicker($('#beGenre'), gst, all);
+  swatches($('#beColors'), () => BE.color, c => { BE.color = c; drawCover(); });
+  const drawLang = () => $$('#beLang button').forEach(x => x.classList.toggle('on', x.dataset.l === BE.lang));
+  $('#beLang').onclick = e => { const x = e.target.closest('[data-l]'); if (x) { BE.lang = x.dataset.l; drawLang(); } };
+  drawLang(); syncColor();
+  $('#beTitle').oninput = drawCover;
+  $('#beAuthor').oninput = drawCover;
+  $('#beTitle').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#beAuthor').focus(); } };
+  $('#beAuthor').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+  BE.orig = beSnapshot();
+  show('bookEdit');
+  $('#beBody').scrollTop = 0;
+}
+function beSnapshot() {
+  return JSON.stringify([$('#beTitle').value.trim(), $('#beAuthor').value.trim(), BE.gst.genre, BE.color, BE.lang, BE.cst.mode, BE.cst.img]);
+}
+async function beSave() {
+  if (!BE) return;
+  const title = $('#beTitle').value.trim();
+  if (!title) { toast('Titlul nu poate fi gol'); $('#beTitle').focus(); return; }
+  const b = BE.b;
+  b.title = title;
+  b.author = $('#beAuthor').value.trim();
+  b.genre = BE.gst.genre;
+  b.color = BE.color;
+  if (BE.lang) b.lang = BE.lang; else delete b.lang;           // automat = se detectează din text
+  const nc = coverOf(BE.cst);
+  if (nc !== (b.cover || '')) { b.cover = nc; delete b.spineColor; }
+  if (BE.cst.file && !b.coverSrc) b.coverSrc = BE.cst.file;
+  try { await DB.put('books', b); } catch (e) { toast('Nu am putut salva: ' + e.message, 4000); return; }
+  toast('Salvat ✓');
+  beClose();
+}
+async function beLeave() {
+  if (!BE) return;
+  if (beSnapshot() !== BE.orig && !await confirmBox('Renunți la modificări?', 'Modificările făcute nu au fost salvate.', 'Renunță la ele', true)) return;
+  beClose();
+}
+function beClose() {
+  const from = BE ? BE.from : 'library', b = BE && BE.b;
+  BE = null;
+  if (from === 'writer' && b) { show('writer'); $('#wBookTitle').value = b.title; }
+  else { show('library'); renderLibrary(); }
+  applyBars();
+}
+// câmpul cu tastatura deschisă rămâne vizibil
+document.addEventListener('focusin', e => {
+  if (screen === 'bookEdit' && e.target.matches('#beBody input')) setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280);
+});
+
 function swatches(el, get, set, list) {
   const draw = () => {
     el.innerHTML = (list || COLORS).map(c => `<button style="--c:${c}" data-c="${c}" class="${c === get() ? 'on' : ''}" aria-label="culoare"></button>`).join('');
@@ -440,7 +519,9 @@ function openCreate(files, text) {
   C.drawCover = coverPicker($('#cCoverBox'), C.cover, () => ({ title: $('#cTitle').value.trim() || 'Carte nouă', author: $('#cAuthor').value.trim(), color: C.color }), () => { C.cover.auto = false; });
   C.color = COLORS[Math.floor(Math.random() * COLORS.length)];
   $('#pasteText').value = text || '';
-  $('#cTitle').value = ''; $('#cAuthor').value = ''; $('#cGenre').value = '';
+  $('#cTitle').value = ''; $('#cAuthor').value = '';
+  C.genre = { genre: '', touched: false };
+  DB.all('books').then(all => { C.drawGenre = genrePicker($('#cGenreBox'), C.genre, all); });
   $('#cEpub').checked = false;
   if (C.files.length === 1) $('#cTitle').value = titleFromName(C.files[0].name);
   if (text) $('#cTitle').value = guessTitle(text);
@@ -516,6 +597,7 @@ const updatePreview = debounce(async () => {
     }
     if (!$('#cAuthor').value && r.author) $('#cAuthor').value = r.author;
   }
+  if (C.files.length === 1 && C.genre && !C.genre.touched && !C.genre.genre && guessGenre(r.subject)) { C.genre.genre = guessGenre(r.subject); C.drawGenre && C.drawGenre(); }
   // coperta: din fișier doar dacă arată a copertă adevărată; altfel generată din titlu + autor
   C.cover.file = r.cover || '';
   if (C.cover.auto) C.cover.mode = r.cover && r.coverLike ? 'file' : 'gen';
@@ -559,7 +641,7 @@ async function saveCreate() {
         color: single ? C.color : COLORS[(i + COLORS.indexOf(C.color) + 1) % COLORS.length],
         added: Date.now() + i, lastRead: 0, pos: { s: 0, f: 0 }, pct: 0,
         nch: r.chapters.length, words: r.stats.words, chars: r.stats.chars,
-        cover: single ? coverOf(C.cover) : (r.cover && r.coverLike ? r.cover : ''), coverSrc: r.cover || '', fmt: r.format, genre: $('#cGenre').value.trim() || guessGenre(r.subject), lang: detectLang(r.chapters),
+        cover: single ? coverOf(C.cover) : (r.cover && r.coverLike ? r.cover : ''), coverSrc: r.cover || '', fmt: r.format, genre: C.genre.genre || (C.genre.touched ? '' : guessGenre(r.subject)), lang: detectLang(r.chapters),
         src: { name: f ? f.name : 'text.txt', opts: Object.assign({ enc: $('#cEnc').value }, procOpts()) },
       };
       const data = { id: meta.id, chapters: r.chapters };
@@ -1413,6 +1495,7 @@ const App = {
   back() {
     if ($('#modal').classList.contains('open')) { closeModal(); return true; }
     if (Shelf.isPeek()) { Shelf.closePeek(); return true; }
+    if (screen === 'bookEdit') { beLeave(); return true; }
     if (screen === 'social') { show('library'); renderLibrary(); applyBars(); return true; }
     if (screen === 'settings') { buildSheet(); show('library'); renderLibrary(); applyBars(); return true; }
     if (screen === 'writer') { if (Writer.chaptersOpen()) Writer.closeChapters(); else closeWriter(); return true; }
@@ -1491,6 +1574,9 @@ async function start() {
   Writer.init({ close: closeWriter, menu: writerMenu, toast, confirm: (t, m) => confirmBox(t, m, 'Șterge', true) });
   window.addEventListener('resize', debounce(() => { if (screen === 'library' && S.libView === 'shelf') renderLibrary(); }, 250));
   $('#libSettings').onclick = openSettings;
+  $('#beBack').onclick = beLeave;
+  $('#beSave').onclick = beSave;
+  $('#beSaveTop').onclick = beSave;
   $('#libFilterBtn').onclick = openFilters;
   $('#activeFilters').onclick = e => {
     const k = e.target.dataset.clear; if (!k) return;
