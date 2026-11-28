@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Banner pentru Android TV (320x180) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#8B3A2E" android:pathData="M0,0 L320,0 L320,180 L0,180 Z" />
+    <group android:translateX="106" android:translateY="36" android:scaleX="2" android:scaleY="2">
+        <path android:fillColor="#40000000" android:pathData="M1,7 C10,3 19,3 27,7 C35,3 44,3 53,7 L53,46 C44,42 35,42 27,46 C19,42 10,42 1,46 Z" />
+        <path android:fillColor="#FFF6E4" android:pathData="M2,4 C10,0.5 19,0.5 26,4.5 L26,43 C19,39 10,39 2,42.5 Z" />
+        <path android:fillColor="#FFFDF7" android:pathData="M28,4.5 C35,0.5 44,0.5 52,4 L52,31 L41,41.5 C36,41 32,41.5 28,43 Z" />
+        <path android:fillColor="#E8D6B0" android:pathData="M52,31 L41,41.5 C42.5,37 44,34.5 52,31 Z" />
+        <path android:strokeColor="#C9B48A" android:strokeWidth="1.6" android:strokeLineCap="round"
+            android:pathData="M6,12 L22,11 M6,17 L22,16 M6,22 L22,21 M6,27 L22,26 M32,11 L48,12 M32,16 L48,17 M32,21 L48,22" />
+    </group>
+</vector>

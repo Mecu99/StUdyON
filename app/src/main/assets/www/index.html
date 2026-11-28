@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>StUdyON</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ================= BIBLIOTECA ================= -->
+<section id="library" class="screen active">
+  <header class="topbar lib-top">
+    <h1>Biblioteca</h1>
+    <button class="ibtn" id="libView" aria-label="Rafturi sau grilă"></button>
+    <button class="ibtn" id="libSettings" aria-label="Setări"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <div class="libtools">
+    <div class="searchrow">
+      <label class="searchbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="libSearch" type="search" placeholder="Caută titlu, autor, categorie…" autocomplete="off"></label>
+      <button class="filterbtn" id="libFilterBtn" aria-label="Filtre"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtre</span><span class="badge hidden" id="fCount"></span></button>
+    </div>
+    <div class="active-filters" id="activeFilters"></div>
+    <datalist id="genreList"></datalist>
+  </div>
+  <div id="continueBox"></div>
+  <div id="shelfView"></div>
+  <div id="bookGrid" class="grid"></div>
+  <div id="noMatch" class="empty hidden"><div class="empty-ico">🔎</div><p>Nicio carte nu se potrivește.</p></div>
+  <div id="emptyLib" class="empty hidden">
+    <div class="empty-ico">📚</div>
+    <h2>Nicio carte încă</h2>
+    <p>Apasă <b>＋</b> și alege un fișier <b>.txt</b>, <b>.pdf</b>, <b>.epub</b>, <b>.docx</b> sau <b>.fb2</b>. Aplicația îl transformă într-o carte cu capitole, pe care o poți citi aici sau exporta ca <b>EPUB</b>.</p>
+  </div>
+  <button id="fabNew" class="fab" aria-label="Carte nouă">＋</button>
+</section>
+
+<!-- ================= CARTE NOUĂ ================= -->
+<section id="create" class="screen">
+  <header class="topbar">
+    <button class="ibtn" id="cBack" aria-label="Înapoi">←</button>
+    <h1 id="cHeading">Carte nouă</h1>
+  </header>
+  <div class="form">
+    <div class="seg" id="cSrc">
+      <button data-src="file" class="on">📄 Din fișier</button>
+      <button data-src="paste">📋 Lipește text</button>
+      <button data-src="scan">📷 Scanează</button>
+    </div>
+
+    <div id="srcFile">
+      <label class="filebtn">Alege fișier(e)<small>.txt · .pdf · .epub · .docx · .fb2 · .html</small>
+        <input type="file" id="txtInput" accept=".txt,.pdf,.epub,.docx,.fb2,.html,.htm,.zip,text/plain" multiple hidden>
+      </label>
+      <div id="fileInfo" class="muted"></div>
+    </div>
+    <div id="srcScan" class="hidden">
+      <div class="scanbox">
+        <div class="scan-ico">📷</div>
+        <p>Fotografiază paginile cărții: scanerul găsește singur marginile și îndreaptă pagina. Poți scana mai multe pagini una după alta și poți adăuga și din galerie.</p>
+        <button class="primary" id="scanGo">📷 Scanează pagini</button>
+        <div id="scanInfo" class="muted"></div>
+        <label class="chk"><input type="checkbox" id="scanImg" checked> Păstrează poza paginilor cu scheme sau desene (puțin text)</label>
+      </div>
+    </div>
+    <div id="srcPaste" class="hidden">
+      <textarea id="pasteText" rows="8" placeholder="Lipește aici textul cărții…"></textarea>
+    </div>
+
+    <div id="singleFields">
+      <label class="fld">Titlu<input id="cTitle" autocomplete="off"></label>
+      <label class="fld">Autor<input id="cAuthor" autocomplete="off"></label>
+    </div>
+    <label class="fld">Categorie<input id="cGenre" list="genreList" placeholder="ex: Roman, Poezie, Istorie…" autocomplete="off"></label>
+    <div class="fld">Culoare copertă<div id="cColors" class="swatches"></div></div>
+
+    <details class="adv">
+      <summary>Opțiuni de procesare</summary>
+      <label class="fld">Codificare text
+        <select id="cEnc">
+          <option value="auto">Automat</option>
+          <option value="utf-8">UTF-8</option>
+          <option value="windows-1250">Windows-1250 (română veche)</option>
+          <option value="iso-8859-2">ISO-8859-2</option>
+          <option value="windows-1252">Windows-1252 (vest-europeană)</option>
+          <option value="utf-16le">UTF-16</option>
+        </select>
+      </label>
+      <label class="fld">Paragrafe
+        <select id="cPara">
+          <option value="auto">Automat</option>
+          <option value="blank">Separate de rând gol</option>
+          <option value="line">Fiecare rând = paragraf</option>
+          <option value="indent">Încep cu spații (indent)</option>
+        </select>
+      </label>
+      <label class="fld">Capitole
+        <select id="cChap">
+          <option value="auto">Detectare automată</option>
+          <option value="custom">Rânduri care încep cu…</option>
+          <option value="none">Fără capitole</option>
+        </select>
+      </label>
+      <label class="fld hidden" id="cChapReBox">Textul de început al capitolelor
+        <input id="cChapRe" placeholder="ex: Capitolul   (sau regex: /^Cap\.\s+\d+/i)">
+      </label>
+      <label class="chk"><input type="checkbox" id="cDiac" checked> Corectează diacriticele (ş ţ → ș ț)</label>
+    </details>
+
+    <div id="cPreview" class="preview"></div>
+
+    <label class="chk"><input type="checkbox" id="cEpub"> Salvează și ca fișier EPUB</label>
+    <button id="cSave" class="primary">Creează cartea</button>
+  </div>
+</section>
+
+<!-- ================= SETĂRI ================= -->
+<section id="settings" class="screen">
+  <header class="topbar">
+    <button class="ibtn" id="stBack" aria-label="Biblioteca">←</button>
+    <h1>Setări</h1>
+  </header>
+  <div class="form" id="settingsBody"></div>
+</section>
+
+<!-- ================= PRIETENI & PARTAJARE ================= -->
+<section id="social" class="screen">
+  <header class="topbar">
+    <button class="ibtn" id="sBack" aria-label="Biblioteca">←</button>
+    <h1>Prieteni și partajare</h1>
+  </header>
+  <div class="form" id="socialBody"></div>
+  <input type="file" id="pkgInput" hidden>
+</section>
+
+<!-- ================= MOD SCRIITOR ================= -->
+<section id="writer" class="screen">
+  <header class="topbar wtop">
+    <button class="ibtn" id="wBack" aria-label="Biblioteca">←</button>
+    <input id="wBookTitle" placeholder="Titlul cărții" autocomplete="off">
+    <span id="wSaved" class="muted"></span>
+    <button class="ibtn" id="wChapBtn" aria-label="Capitole">☰</button>
+    <button class="ibtn" id="wMenu" aria-label="Meniu">⋮</button>
+  </header>
+  <div class="wpaper">
+    <div class="wsheet">
+      <div id="wChapLbl" class="muted"></div>
+      <input id="wChapTitle" placeholder="Titlul capitolului" autocomplete="off">
+      <div id="wEditor" contenteditable="true" spellcheck="true" lang="ro" data-ph="Începe să scrii…"></div>
+      <div id="wStats" class="muted"></div>
+      <div class="wnav"><button id="wPrev">‹ Capitolul anterior</button><button id="wNext">Capitolul următor ›</button></div>
+    </div>
+  </div>
+  <div class="wtools" id="wTools">
+    <button data-cmd="undo" aria-label="Anulează">↶</button><button data-cmd="redo" aria-label="Refă">↷</button>
+    <button data-cmd="bold" aria-label="Îngroșat"><b>B</b></button><button data-cmd="italic" aria-label="Cursiv"><i>I</i></button><button data-cmd="underline" aria-label="Subliniat"><u>U</u></button>
+    <button data-cmd="h" aria-label="Subtitlu">H</button><button data-cmd="quote" aria-label="Citat">❝</button>
+    <button data-cmd="ul" aria-label="Listă">•≡</button><button data-cmd="ol" aria-label="Listă numerotată">1.</button>
+    <button data-cmd="center" aria-label="Centrat">☰</button><button data-cmd="hr" aria-label="Separator">✱</button>
+    <button data-cmd="img" aria-label="Imagine">🖼</button><button data-cmd="clear" aria-label="Fără formatare">⌫</button>
+  </div>
+  <aside id="wChapters" class="toc">
+    <header><b>Capitole</b><button class="ibtn" id="wChapClose" aria-label="Închide">✕</button></header>
+    <ol id="wChapList"></ol>
+    <button id="wAddChap" class="primary addchap">＋ Capitol nou</button>
+  </aside>
+  <input type="file" id="wImgInput" accept="image/*" hidden>
+</section>
+
+<!-- ================= CITITOR ================= -->
+<section id="reader" class="screen">
+  <div id="stage"></div>
+  <div id="ribbon" class="hidden" aria-hidden="true"></div>
+  <div id="ttsBar" class="hidden"><button id="ttsLang" aria-label="Limba vocii">RO</button><button id="ttsVoice" aria-label="Alege vocea">Voce</button><button id="ttsSlower" aria-label="Mai încet">−</button><button id="ttsFaster" aria-label="Mai repede">+</button><button id="ttsStopBtn">Oprește</button></div>
+  <div id="warmLayer" class="tint"></div>
+  <div id="dimLayer" class="tint"></div>
+
+  <div id="rMenu" class="hidden">
+    <div class="rtop">
+      <button class="ibtn" id="rBack" aria-label="Biblioteca">←</button>
+      <div class="rtitle"><b id="rBookTitle"></b><small id="rChapTitle"></small></div>
+      <button class="ibtn" id="rMarkBtn" aria-label="Semn de carte">🔖</button>
+      <button class="ibtn" id="rFindBtn" aria-label="Caută">🔍</button>
+      <button class="ibtn" id="rTocBtn" aria-label="Cuprins">☰</button>
+    </div>
+    <div class="rbottom">
+      <div class="rprog">
+        <span id="rPctLbl">0%</span>
+        <input type="range" id="rSlider" min="0" max="1000" value="0" aria-label="Progres">
+        <span id="rPageLbl"></span>
+      </div>
+      <div id="rSlideHint" class="hidden"></div>
+      <div class="rbtns">
+        <button data-tab="text"><span>Aa</span><small>Text</small></button>
+        <button data-tab="light"><span>☀</span><small>Lumină și culori</small></button>
+        <button data-tab="page"><span>📖</span><small>Pagină</small></button>
+        <button id="rTtsBtn"><span>🔊</span><small>Ascultă</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rSheet" class="sheet">
+    <div class="sheet-tabs">
+      <button data-tab="text">Text</button>
+      <button data-tab="light">Lumină și culori</button>
+      <button data-tab="page">Pagină</button>
+    </div>
+    <div class="sheet-body" id="tab-text"></div>
+    <div class="sheet-body" id="tab-light"></div>
+    <div class="sheet-body" id="tab-page"></div>
+  </div>
+
+  <aside id="tocPanel" class="toc">
+    <header><div class="toc-tabs"><button data-pt="toc" class="on">Cuprins</button><button data-pt="marks">Semne</button><button data-pt="find">Caută</button></div><button class="ibtn" id="tocClose" aria-label="Închide">✕</button></header>
+    <ol id="tocList" class="pt" data-pt="toc"></ol>
+    <ol id="markList" class="pt hidden" data-pt="marks"></ol>
+    <div class="pt hidden find" data-pt="find">
+      <div class="findbar"><input id="findInput" type="search" placeholder="Caută în carte…" autocomplete="off" enterkeyhint="search"></div>
+      <div id="findInfo" class="muted"></div>
+      <ol id="findList"></ol>
+    </div>
+  </aside>
+</section>
+
+<div id="lockScreen" class="lock hidden">
+  <div class="lock-box">
+    <div class="lock-ico">🔒</div>
+    <h2>StUdyON</h2>
+    <p id="lockUser"></p>
+    <button class="primary hidden" id="lockBio">🖐 Deblochează cu amprenta / PIN-ul telefonului</button>
+    <input type="password" id="lockPw" placeholder="Parola" autocomplete="current-password">
+    <button class="primary" id="lockGo">Deschide</button>
+    <button class="linkbtn" id="lockForgot">Am uitat parola</button>
+  </div>
+</div>
+<div id="bookPeek" class="peek"></div>
+<div id="modal" class="modal"></div>
+<div id="toast" class="toast"></div>
+<input type="file" id="restoreInput" accept=".json,application/json" hidden>
+<input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
+
+<script src="js/db.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/book.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/shelf.js"></script>
+<script src="js/writer.js"></script>
+<script src="js/social.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

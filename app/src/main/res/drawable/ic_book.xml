@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carte deschisă, cu colțul paginii din dreapta îndoit -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- umbra cărții -->
+    <path android:fillColor="#40000000" android:pathData="M28,40 C37,36 46,36 54,40 C62,36 71,36 80,40 L80,79 C71,75 62,75 54,79 C46,75 37,75 28,79 Z" />
+    <!-- pagina stângă -->
+    <path android:fillColor="#FFF6E4" android:pathData="M29,37 C37,33.5 46,33.5 53,37.5 L53,76 C46,72 37,72 29,75.5 Z" />
+    <!-- pagina dreaptă (cu colț tăiat) -->
+    <path android:fillColor="#FFFDF7" android:pathData="M55,37.5 C62,33.5 71,33.5 79,37 L79,64 L68,74.5 C63,74 59,74.5 55,76 Z" />
+    <!-- colțul îndoit -->
+    <path android:fillColor="#E8D6B0" android:pathData="M79,64 L68,74.5 C69.5,70 71,67.5 79,64 Z" />
+    <!-- rânduri de text -->
+    <path android:strokeColor="#C9B48A" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M33,45 L49,44 M33,50 L49,49 M33,55 L49,54 M33,60 L49,59 M33,65 L45,64.5 M59,44 L75,45 M59,49 L75,50 M59,54 L75,55 M59,59 L71,60" />
+    <!-- cotorul -->
+    <path android:strokeColor="#B89C6A" android:strokeWidth="1.2" android:pathData="M54,38.5 L54,77" />
+</vector>

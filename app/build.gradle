@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Cheia de semnare stă în keystore.properties (NU se publică nicăieri).
+def ksProps = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ksProps.load(it) }
+
+android {
+    namespace 'ro.adrian.cititor'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ro.adrian.cititor'
+        minSdk 26
+        targetSdk 34
+        versionCode 16
+        versionName '2.4.1'
+    }
+
+    signingConfigs {
+        release {
+            if (!ksFile.exists()) return
+            storeFile rootProject.file(ksProps.getProperty('storeFile', 'keystore/cititor.jks'))
+            storePassword ksProps.getProperty('storePassword')
+            keyAlias ksProps.getProperty('keyAlias')
+            keyPassword ksProps.getProperty('keyPassword')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // cu cheia proprie dacă există keystore.properties; altfel cheia de debug (ca oricine să poată compila)
+            signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.biometric:biometric:1.1.0'
+    // scanare pagini + recunoaștere text, pe telefon (prin Google Play Services)
+    implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+}
