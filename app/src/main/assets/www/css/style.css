@@ -437,6 +437,13 @@ textarea { resize: vertical; min-height: 140px; font-size: 14px; }
 .vlist input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .vlist .play { border: 1px solid var(--ui-line); background: var(--ui-input); border-radius: 50%; width: 34px; height: 34px; flex: none; color: var(--ui-fg); font-size: 12px; }
 .vlist .none { color: var(--ui-muted); font-size: 13px; padding: 6px 0; }
+.coverpick { display: flex; gap: 14px; align-items: center; }
+.coverpick .cover { width: 78px; flex: none; padding: 8px 6px; }
+.coverpick .cover .cv-title { font-size: 10px; -webkit-line-clamp: 6; }
+.coverpick .cover .cv-author { font-size: 8px; margin-top: 4px; }
+.coverpick .chips { margin: 0; flex-direction: column; align-items: stretch; flex: 1; }
+.coverpick .chips button { font-size: 13px; padding: 8px 10px; border-width: 1px; text-align: left; color: var(--ui-fg); }
+.coverpick .chips button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .rcode span { white-space: nowrap; display: inline-block; }
 .rcode i { font-style: normal; opacity: .4; margin: 0 1px; }
 .row2 button:disabled { opacity: .4; }

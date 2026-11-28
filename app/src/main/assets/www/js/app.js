@@ -178,15 +178,23 @@ function editBook(b) {
     <label class="fld">Titlu<input id="eTitle" value="${esc(b.title)}"></label>
     <label class="fld">Autor<input id="eAuthor" value="${esc(b.author || '')}"></label>
     <label class="fld">Categorie<input id="eGenre" list="genreList" value="${esc(b.genre || '')}" placeholder="ex: Roman" autocomplete="off"></label>
+    <div class="fld">Copertă<div id="eCoverBox"></div></div>
     <div class="fld">Culoare copertă<div class="swatches" id="eColors"></div></div>
     <div class="row2"><button class="no">Renunță</button><button class="ok">Salvează</button></div>`);
-  swatches(box.querySelector('#eColors'), () => color, c => { color = c; });
+  const cst = { mode: !b.cover ? 'gen' : (b.cover === b.coverSrc ? 'file' : 'img'), file: b.coverSrc || '', img: b.cover && b.cover !== b.coverSrc ? b.cover : '' };
+  if (b.cover && !b.coverSrc) { cst.mode = 'file'; cst.file = b.cover; }      // cărți vechi: coperta din fișier nu era păstrată separat
+  const drawC = coverPicker(box.querySelector('#eCoverBox'), cst, () => ({ title: box.querySelector('#eTitle').value.trim() || b.title, author: box.querySelector('#eAuthor').value.trim(), color }));
+  ['#eTitle', '#eAuthor'].forEach(s => box.querySelector(s).addEventListener('input', drawC));
+  swatches(box.querySelector('#eColors'), () => color, c => { color = c; drawC(); });
   box.querySelector('.no').onclick = closeModal;
   box.querySelector('.ok').onclick = async () => {
     b.title = box.querySelector('#eTitle').value.trim() || b.title;
     b.author = box.querySelector('#eAuthor').value.trim();
     b.genre = box.querySelector('#eGenre').value.trim();
     b.color = color;
+    const nc = coverOf(cst);
+    if (nc !== (b.cover || '')) { b.cover = nc; delete b.spineColor; }     // culoarea cotorului se recalculează
+    if (cst.file && !b.coverSrc) b.coverSrc = cst.file;
     await DB.put('books', b); closeModal(); renderLibrary();
   };
 }
@@ -332,6 +340,50 @@ async function addScanPages(b) {
   renderLibrary();
 }
 
+// ================= Alegerea copertei (generată / din fișier / imagine) =================
+// st = { mode: 'gen'|'file'|'img', file, img } ; meta = { title, author, color } pentru previzualizare
+function coverPicker(el, st, metaFn, onChange) {
+  const draw = () => {
+    const m = metaFn();
+    const src = st.mode === 'file' ? st.file : st.mode === 'img' ? st.img : '';
+    el.innerHTML = `<div class="coverpick">${coverHTML({ title: m.title || 'Titlu', author: m.author, color: m.color, cover: src })}
+      <div class="chips">
+        <button data-cm="gen" class="${st.mode === 'gen' ? 'on' : ''}">Generată (titlu + autor)</button>
+        ${st.file ? `<button data-cm="file" class="${st.mode === 'file' ? 'on' : ''}">Din fișier</button>` : ''}
+        <button data-cm="img" class="${st.mode === 'img' ? 'on' : ''}">${st.img ? 'Imaginea mea' : 'Alege o imagine…'}</button>
+      </div></div>`;
+  };
+  el.onclick = async e => {
+    const b = e.target.closest('[data-cm]'); if (!b) return;
+    if (b.dataset.cm === 'img') {
+      const f = await pickImage(); if (!f) return;
+      const t = await imgThumb(f); if (!t) { toast('Imaginea nu a putut fi citită'); return; }
+      st.img = t;
+    }
+    st.mode = b.dataset.cm; draw(); onChange && onChange();
+  };
+  draw();
+  return draw;
+}
+function pickImage() {
+  return new Promise(res => {
+    const inp = $('#coverInput');
+    inp.value = '';
+    inp.onchange = () => res(inp.files[0] || null);
+    inp.click();
+  });
+}
+async function imgThumb(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 360 / bmp.width), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  } catch (e) { return ''; }
+}
+const coverOf = st => st.mode === 'file' ? (st.file || '') : st.mode === 'img' ? (st.img || '') : '';
+
 // ================= Reprocesare (după actualizări ale aplicației) =================
 async function reprocess(b) {
   const f = await DB.get('files', b.id);
@@ -342,7 +394,7 @@ async function reprocess(b) {
     const r = await Book.load(f.name, f.buf, o);
     await DB.put('texts', { id: b.id, chapters: r.chapters });
     Object.assign(b, { nch: r.chapters.length, words: r.stats.words, chars: r.stats.chars, fmt: r.format, pos: { pct: (b.pct || 0) / 100 } });
-    if (r.cover && !b.cover) b.cover = r.cover;
+    if (r.cover) b.coverSrc = r.cover;
     await DB.put('books', b);
     toast('Gata – formatare actualizată ✓');
     renderLibrary();
@@ -384,13 +436,16 @@ async function restore(file) {
 const C = { src: 'file', files: [], color: COLORS[0], titleAuto: true, scan: [] };
 function openCreate(files, text) {
   C.files = files || []; C.src = text != null ? 'paste' : 'file'; C.titleAuto = true; analyzed.clear(); C.scan = [];
+  C.cover = { mode: 'gen', file: '', img: '', auto: true };
+  C.drawCover = coverPicker($('#cCoverBox'), C.cover, () => ({ title: $('#cTitle').value.trim() || 'Carte nouă', author: $('#cAuthor').value.trim(), color: C.color }), () => { C.cover.auto = false; });
   C.color = COLORS[Math.floor(Math.random() * COLORS.length)];
   $('#pasteText').value = text || '';
   $('#cTitle').value = ''; $('#cAuthor').value = ''; $('#cGenre').value = '';
   $('#cEpub').checked = false;
   if (C.files.length === 1) $('#cTitle').value = titleFromName(C.files[0].name);
   if (text) $('#cTitle').value = guessTitle(text);
-  swatches($('#cColors'), () => C.color, c => { C.color = c; });
+  swatches($('#cColors'), () => C.color, c => { C.color = c; C.drawCover && C.drawCover(); });
+  C.drawCover();
   syncCreate();
   show('create');
   updatePreview();
@@ -451,9 +506,21 @@ const updatePreview = debounce(async () => {
   delete pv.dataset.busy;
   if (seq !== previewSeq) return;
   if (C.files.length === 1) {
+    // titlul: din metadatele fișierului; altfel primul titlu din document (mai bun decât numele fișierului)
+    const firstT = (r.chapters.find(c => c.t) || {}).t || '';
+    const seg = firstT.split(' · ');                    // pagina de titlu: „Titlu · Autor”
     if (C.titleAuto && r.title) $('#cTitle').value = r.title;
+    else if (C.titleAuto && seg[0] && seg[0].length < 120 && !/^(capitolul|chapter|partea|cap\.)\s/i.test(seg[0])) {
+      $('#cTitle').value = seg[0];
+      if (!$('#cAuthor').value && !r.author && seg[1] && seg[1].length < 60) $('#cAuthor').value = seg[1];
+    }
     if (!$('#cAuthor').value && r.author) $('#cAuthor').value = r.author;
   }
+  // coperta: din fișier doar dacă arată a copertă adevărată; altfel generată din titlu + autor
+  C.cover.file = r.cover || '';
+  if (C.cover.auto) C.cover.mode = r.cover && r.coverLike ? 'file' : 'gen';
+  if (C.cover.mode === 'file' && !C.cover.file) C.cover.mode = 'gen';
+  C.drawCover && C.drawCover();
   const ch = r.chapters.filter(c => c.t);
   // ce formatare s-a găsit + o mostră randată
   const fc = { tb: 0, h: 0, li: 0, q: 0, v: 0, st: 0 };
@@ -492,7 +559,7 @@ async function saveCreate() {
         color: single ? C.color : COLORS[(i + COLORS.indexOf(C.color) + 1) % COLORS.length],
         added: Date.now() + i, lastRead: 0, pos: { s: 0, f: 0 }, pct: 0,
         nch: r.chapters.length, words: r.stats.words, chars: r.stats.chars,
-        cover: r.cover || '', fmt: r.format, genre: $('#cGenre').value.trim() || guessGenre(r.subject), lang: detectLang(r.chapters),
+        cover: single ? coverOf(C.cover) : (r.cover && r.coverLike ? r.cover : ''), coverSrc: r.cover || '', fmt: r.format, genre: $('#cGenre').value.trim() || guessGenre(r.subject), lang: detectLang(r.chapters),
         src: { name: f ? f.name : 'text.txt', opts: Object.assign({ enc: $('#cEnc').value }, procOpts()) },
       };
       const data = { id: meta.id, chapters: r.chapters };
@@ -1455,7 +1522,8 @@ async function start() {
     if (C.files.length === 1 && (C.titleAuto || !$('#cTitle').value)) { $('#cTitle').value = titleFromName(C.files[0].name); C.titleAuto = true; }
     syncCreate(); updatePreview();
   };
-  $('#cTitle').oninput = () => { C.titleAuto = false; };
+  $('#cTitle').oninput = () => { C.titleAuto = false; C.drawCover && C.drawCover(); };
+  $('#cAuthor').addEventListener('input', () => C.drawCover && C.drawCover());
   $('#pasteText').oninput = () => { if (C.titleAuto) $('#cTitle').value = guessTitle($('#pasteText').value); updatePreview(); };
   ['#cEnc', '#cPara', '#cChap', '#cDiac'].forEach(s => { $(s).onchange = () => { syncCreate(); updatePreview(); }; });
   $('#cChapRe').oninput = updatePreview;

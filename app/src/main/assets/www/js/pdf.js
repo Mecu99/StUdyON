@@ -219,7 +219,9 @@ const PdfImport = (() => {
     pdf.destroy();
     const total = pages.reduce((a, p) => a + p.lines.reduce((b, l) => b + l.t.length, 0), 0);
     if (total < n * 40) throw new Error('PDF-ul pare scanat (pagini-imagine, fără text). Ar fi nevoie de OCR – încearcă să găsești varianta EPUB a cărții.');
-    return { items: toItems(pages, chapters), title: title.trim(), author: author.trim(), cover };
+    const p1 = pages[0] ? pages[0].lines : [];
+    const coverLike = p1.length <= 14 && p1.reduce((a, l) => a + l.t.length, 0) <= 350;
+    return { items: toItems(pages, chapters), title: title.trim(), author: author.trim(), cover, coverLike };
   }
 
   function toItems(pages, chapters) {

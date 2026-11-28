@@ -279,6 +279,8 @@ const Book = (() => {
     let cur = { t: '', p: [] };
     const start = (t, lab) => {
       if (!cur.p.length && cur.t) {                                        // două titluri la rând
+        // „Capitolul …” după alte titluri (ex. pagina de titlu a cărții) → pagina de titlu rămâne separată
+        if (!cur.lab && (BARE.test(t) || /^(capitolul|chapter|partea|part)\s/i.test(t))) { chapters.push(cur); cur = { t, p: [], lab: !!lab }; return; }
         if (cur.lab && !lab) { cur.t = t; cur.lab = false; }               // titlul real înlocuiește eticheta din cuprins
         else if (cur.t !== t) cur.t += (BARE.test(cur.t) || ROMAN.test(cur.t) || NUM.test(cur.t) ? ' — ' : ' · ') + t;   // „CAPITOLUL 1” + „Titlu”
         return;
@@ -783,7 +785,7 @@ const Book = (() => {
     let res = null, enc = '—';
     if (kind === 'pdf') {
       const r = await PdfImport.extract(buf, opts.onProgress);
-      res = { items: r.items, title: r.title, author: r.author, format: 'PDF', cover: r.cover || '' };
+      res = { items: r.items, title: r.title, author: r.author, format: 'PDF', cover: r.cover || '', coverLike: !!r.coverLike };
     } else if (kind === 'zip') {
       const z = await unzip(buf);
       if (z.has('META-INF/container.xml')) res = await fromEpub(z);
@@ -812,7 +814,7 @@ const Book = (() => {
     const hasHeads = items.filter(b => b && b.h && b.t !== undefined).length >= 2;
     const o = hasHeads && opts.chap !== 'custom' ? Object.assign({}, opts, { chap: 'none' }) : opts;
     const fx = t => opts.diac !== false ? fixDiac(t || '') : (t || '');
-    return Object.assign(finish(chaptersFrom(items, o), 'struct'), { enc, format: res.format, title: fx(res.title), author: fx(res.author), subject: res.subject || '', cover: res.cover || '' });
+    return Object.assign(finish(chaptersFrom(items, o), 'struct'), { enc, format: res.format, title: fx(res.title), author: fx(res.author), subject: res.subject || '', cover: res.cover || '', coverLike: res.format === 'PDF' ? !!res.coverLike : !!res.cover });
   }
 
 
@@ -858,6 +860,7 @@ const Book = (() => {
     if (m.lang === 'ro' || m.lang === 'en') o.lang = m.lang;
     if (m.chap) o.chap = str(m.chap, 300);
     if (m.spineColor && SAFE_COLOR.test(m.spineColor)) o.spineColor = m.spineColor;
+    if (SAFE_IMG.test(String(m.coverSrc || ''))) o.coverSrc = m.coverSrc;
     const p = m.pos || {};
     o.pos = typeof p.pct === 'number' ? { pct: num(p.pct, 0, 1, 0) } : { s: Math.round(num(p.s, 0, 1e6, 0)), f: num(p.f, 0, 1, 0) };
     if (Array.isArray(m.marks)) o.marks = m.marks.slice(0, 500).map(k => ({ ci: Math.round(num(k.ci, 0, 1e5, 0)), ii: Math.round(num(k.ii, 0, 1e7, 0)), pct: num(k.pct, 0, 100, 0), label: str(k.label, 200), snip: str(k.snip, 200), t: num(k.t, 0, 1e14, 0) }));

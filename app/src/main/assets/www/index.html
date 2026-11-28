@@ -72,6 +72,7 @@
       <label class="fld">Autor<input id="cAuthor" autocomplete="off"></label>
     </div>
     <label class="fld">Categorie<input id="cGenre" list="genreList" placeholder="ex: Roman, Poezie, Istorie…" autocomplete="off"></label>
+    <div class="fld">Copertă<div id="cCoverBox"></div></div>
     <div class="fld">Culoare copertă<div id="cColors" class="swatches"></div></div>
 
     <details class="adv">
@@ -236,6 +237,7 @@
 <div id="bookPeek" class="peek"></div>
 <div id="modal" class="modal"></div>
 <div id="toast" class="toast"></div>
+<input type="file" id="coverInput" accept="image/*" hidden>
 <input type="file" id="restoreInput" accept=".json,application/json" hidden>
 <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
 
